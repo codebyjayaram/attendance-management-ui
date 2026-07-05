@@ -1,0 +1,116 @@
+.tech-category-page {
+  min-height: 100%;
+  padding: 1.5rem;
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  color: #16334a;
+}
+
+.tech-category-header h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.tech-category-header p {
+  margin: 0.4rem 0 0;
+  color: #5b6d80;
+}
+
+.tech-category-form-card,
+.tech-category-table-card {
+  margin-top: 1.1rem;
+  background: #fff;
+  border-radius: 0.8rem;
+  padding: 1rem;
+  box-shadow: 0 10px 24px rgba(20, 51, 74, 0.08);
+}
+
+.tech-category-form-card h2,
+.tech-category-table-card h2 {
+  margin: 0 0 0.85rem;
+  font-size: 1.1rem;
+}
+
+.tech-category-form {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.tech-category-form input,
+.tech-category-form textarea {
+  width: 100%;
+  border: 1px solid #ced8e2;
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+}
+
+.tech-category-form textarea {
+  grid-column: 1 / -1;
+  resize: vertical;
+}
+
+.tech-category-form__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.tech-category-form__actions button,
+.tech-category-table__actions button {
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  color: #fff;
+  background: #0f7f8f;
+  cursor: pointer;
+}
+
+.tech-category-form__actions .secondary,
+.tech-category-table__actions .danger {
+  background: #d14343;
+}
+
+.tech-category-error {
+  margin: 1rem 0 0;
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+}
+
+.tech-category-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tech-category-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.tech-category-table th,
+.tech-category-table td {
+  padding: 0.7rem;
+  border-bottom: 1px solid #e6edf5;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tech-category-table th {
+  font-size: 0.88rem;
+  color: #4f5e71;
+}
+
+.tech-category-table__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+@media (max-width: 768px) {
+  .tech-category-page {
+    padding: 1rem;
+  }
+}
