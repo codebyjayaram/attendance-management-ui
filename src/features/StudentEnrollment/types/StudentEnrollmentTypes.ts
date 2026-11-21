@@ -58,7 +58,9 @@ export interface StudentEnrollmentPresenterProps {
   isLoading: boolean;
   isSaving: boolean;
   errorMessage: string;
+  successMessage: string;
   editingId: number | null;
+  isFormOpen: boolean;
   currentPage: number;
   totalPages: number;
   totalEnrollments: number;
@@ -66,6 +68,7 @@ export interface StudentEnrollmentPresenterProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onEdit: (enrollment: StudentEnrollment) => void | Promise<void>;
   onDelete: (id: number) => void | Promise<void>;
-  onCancelEdit: () => void;
+  onToggleForm: () => void;
+  onCancelForm: () => void;
   onPageChange: (page: number) => void;
 }

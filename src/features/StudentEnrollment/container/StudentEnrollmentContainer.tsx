@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_ENDPOINTS } from '../../../serviceconfigs/ApiEndpoints';
 import { deleteRequest, getRequest, postRequest, putRequest } from '../../../serviceconfigs/AxiosAPI';
@@ -44,6 +44,12 @@ const formatForApi = (value: string): string => {
   return value;
 };
 
+const sortStudents = (items: EnrollmentStudentOption[]): EnrollmentStudentOption[] =>
+  [...(items || [])].sort((a, b) => b.studentId - a.studentId);
+
+const sortEnrollments = (items: StudentEnrollment[]): StudentEnrollment[] =>
+  [...(items || [])].sort((a, b) => b.enrollmentId - a.enrollmentId);
+
 export const StudentEnrollmentContainer = () => {
   const { session } = useAuth();
   const pageSize = 10;
@@ -54,8 +60,10 @@ export const StudentEnrollmentContainer = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
 
   const authHeaders = useMemo(
     () =>
@@ -67,7 +75,7 @@ export const StudentEnrollmentContainer = () => {
     [session]
   );
 
-  const loadEnrollments = async () => {
+  const loadEnrollments = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage('');
 
@@ -75,15 +83,15 @@ export const StudentEnrollmentContainer = () => {
       const response = await getRequest<StudentEnrollment[]>(API_ENDPOINTS.STUDENT_ENROLLMENT.BASE, {
         headers: authHeaders,
       });
-      setEnrollments(response);
+      setEnrollments(sortEnrollments(response));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load enrollments.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [authHeaders]);
 
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     try {
       const response = await getRequest<EnrollmentCourseOption[]>(API_ENDPOINTS.COURSE.BASE, {
         headers: authHeaders,
@@ -97,29 +105,30 @@ export const StudentEnrollmentContainer = () => {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load courses.');
     }
-  };
+  }, [authHeaders]);
 
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     try {
       const response = await getRequest<EnrollmentStudentOption[]>(API_ENDPOINTS.STUDENT.BASE, {
         headers: authHeaders,
       });
-      setStudents(response);
+      const sorted = sortStudents(response);
+      setStudents(sorted);
       setFormData((prevState) =>
-        prevState.studentId || response.length === 0
+        prevState.studentId || sorted.length === 0
           ? prevState
-          : { ...prevState, studentId: response[0].studentId }
+          : { ...prevState, studentId: sorted[0].studentId }
       );
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load students.');
     }
-  };
+  }, [authHeaders]);
 
   useEffect(() => {
     void loadEnrollments();
     void loadCourses();
     void loadStudents();
-  }, []);
+  }, [loadCourses, loadEnrollments, loadStudents]);
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(enrollments.length / pageSize)),
@@ -148,14 +157,37 @@ export const StudentEnrollmentContainer = () => {
   };
 
   const resetForm = () => {
-    setFormData(initialFormState);
+    setFormData({
+      ...initialFormState,
+      studentId: students[0]?.studentId ?? 0,
+      courseId: courses[0]?.courseId ?? 0,
+    });
     setEditingId(null);
+  };
+
+  const closeForm = () => {
+    resetForm();
+    setIsFormOpen(false);
+  };
+
+  const toggleForm = () => {
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (isFormOpen) {
+      closeForm();
+      return;
+    }
+
+    resetForm();
+    setIsFormOpen(true);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     setErrorMessage('');
+    setSuccessMessage('');
 
     if (!formData.studentId || !formData.courseId) {
       setErrorMessage('Student ID and Course ID are required.');
@@ -177,7 +209,9 @@ export const StudentEnrollmentContainer = () => {
     };
 
     try {
-      if (editingId) {
+      const isEditing = editingId !== null;
+
+      if (isEditing) {
         await putRequest<StudentEnrollment | null, StudentEnrollmentPayload>(
           API_ENDPOINTS.STUDENT_ENROLLMENT.BY_ID(editingId),
           payload,
@@ -192,6 +226,8 @@ export const StudentEnrollmentContainer = () => {
       }
 
       resetForm();
+      setIsFormOpen(false);
+      setSuccessMessage(isEditing ? 'Enrollment updated successfully.' : 'Enrollment created successfully.');
       await loadEnrollments();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to save enrollment.');
@@ -202,6 +238,7 @@ export const StudentEnrollmentContainer = () => {
 
   const handleEdit = async (enrollment: StudentEnrollment) => {
     setErrorMessage('');
+    setSuccessMessage('');
 
     try {
       const details = await getRequest<StudentEnrollment>(
@@ -222,6 +259,7 @@ export const StudentEnrollmentContainer = () => {
         remarks: details.remarks,
         isActive: details.isActive,
       });
+      setIsFormOpen(true);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load enrollment details.');
     }
@@ -229,14 +267,21 @@ export const StudentEnrollmentContainer = () => {
 
   const handleDelete = async (id: number) => {
     setErrorMessage('');
+    setSuccessMessage('');
+
+    if (!window.confirm('Are you sure you want to delete this enrollment?')) {
+      return;
+    }
+
     try {
       await deleteRequest<void>(API_ENDPOINTS.STUDENT_ENROLLMENT.BY_ID(id), {
         headers: authHeaders,
       });
       setEnrollments((prevState) => prevState.filter((item) => item.enrollmentId !== id));
       if (editingId === id) {
-        resetForm();
+        closeForm();
       }
+      setSuccessMessage('Enrollment deleted successfully.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to delete enrollment.');
     }
@@ -258,7 +303,9 @@ export const StudentEnrollmentContainer = () => {
       isLoading={isLoading}
       isSaving={isSaving}
       errorMessage={errorMessage}
+      successMessage={successMessage}
       editingId={editingId}
+      isFormOpen={isFormOpen}
       currentPage={currentPage}
       totalPages={totalPages}
       totalEnrollments={enrollments.length}
@@ -266,7 +313,8 @@ export const StudentEnrollmentContainer = () => {
       onSubmit={handleSubmit}
       onEdit={handleEdit}
       onDelete={handleDelete}
-      onCancelEdit={resetForm}
+      onToggleForm={toggleForm}
+      onCancelForm={closeForm}
       onPageChange={handlePageChange}
     />
   );

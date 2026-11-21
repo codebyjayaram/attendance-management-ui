@@ -51,7 +51,9 @@ export interface SoftwareResourcePresenterProps {
   isLoading: boolean;
   isSaving: boolean;
   errorMessage: string;
+  successMessage: string;
   editingId: number | null;
+  isFormOpen: boolean;
   selectedCategoryFilter: string;
   totalFilteredResources: number;
   currentPage: number;
@@ -62,5 +64,6 @@ export interface SoftwareResourcePresenterProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onEdit: (resource: SoftwareResource) => void | Promise<void>;
   onDelete: (id: number) => void | Promise<void>;
-  onCancelEdit: () => void;
+  onToggleForm: () => void;
+  onCancelForm: () => void;
 }

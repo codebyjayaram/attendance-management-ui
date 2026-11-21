@@ -3,11 +3,21 @@
   padding: 1.5rem;
   font-family: 'Manrope', 'Segoe UI', sans-serif;
   color: #16334a;
+  overflow-x: hidden;
+}
+
+.student-session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .student-session-header h1 {
   margin: 0;
   font-size: 1.8rem;
+  line-height: 1.2;
 }
 
 .student-session-header p {
@@ -15,12 +25,46 @@
   color: #5b6d80;
 }
 
+.student-session-toggle,
+.student-session-button,
+.student-session-action-button,
+.student-session-pagination button {
+  border: 0;
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.9rem;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: #0f7f8f;
+  cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.student-session-toggle:hover,
+.student-session-button:hover:not(:disabled),
+.student-session-action-button:hover,
+.student-session-pagination button:hover:not(:disabled) {
+  background: #0b6977;
+  box-shadow: 0 4px 10px rgba(15, 127, 143, 0.2);
+}
+
+.student-session-toggle:focus-visible,
+.student-session-button:focus-visible,
+.student-session-action-button:focus-visible,
+.student-session-pagination button:focus-visible,
+.student-session-form input:focus,
+.student-session-form select:focus,
+.student-session-form textarea:focus {
+  outline: 3px solid rgba(15, 127, 143, 0.2);
+  outline-offset: 2px;
+}
+
 .student-session-form-card,
 .student-session-table-card {
   margin-top: 1.1rem;
   background: #fff;
   border-radius: 0.8rem;
-  padding: 1rem;
+  padding: 1.25rem;
   box-shadow: 0 10px 24px rgba(20, 51, 74, 0.08);
 }
 
@@ -32,23 +76,42 @@
 
 .student-session-form {
   display: grid;
-  gap: 0.65rem;
+  gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.student-session-form__field {
+  min-width: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.student-session-form__field label {
+  color: #3f556b;
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .student-session-form input,
 .student-session-form select,
 .student-session-form textarea {
+  box-sizing: border-box;
   width: 100%;
   border: 1px solid #ced8e2;
   border-radius: 0.55rem;
-  padding: 0.6rem 0.7rem;
+  padding: 0.68rem 0.75rem;
   font: inherit;
+  color: #16334a;
+  background: #fff;
 }
 
 .student-session-form textarea {
-  grid-column: 1 / -1;
   resize: vertical;
+  min-height: 6.5rem;
+}
+
+.student-session-form__field--full {
+  grid-column: 1 / -1;
 }
 
 .student-session-form__checkbox {
@@ -63,21 +126,24 @@
   grid-column: 1 / -1;
   display: flex;
   gap: 0.6rem;
+  justify-content: flex-end;
 }
 
-.student-session-form__actions button,
-.student-session-table__actions button {
-  border: 0;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.85rem;
-  color: #fff;
-  background: #0f7f8f;
-  cursor: pointer;
+.student-session-button.secondary {
+  color: #3f556b;
+  background: #eef3f7;
 }
 
-.student-session-form__actions .secondary,
-.student-session-table__actions .danger {
-  background: #d14343;
+.student-session-button.secondary:hover:not(:disabled) {
+  background: #dfe9f0;
+  box-shadow: none;
+}
+
+.student-session-button:disabled,
+.student-session-pagination button:disabled {
+  background: #9aa9b8;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 .student-session-error {
@@ -89,6 +155,33 @@
   border-radius: 0.5rem;
 }
 
+.student-session-success {
+  margin: 1rem 0 0;
+  color: #087443;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.5rem;
+}
+
+.student-session-table-card__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.student-session-table-card__header h2 {
+  margin-bottom: 0.2rem;
+}
+
+.student-session-table-card__header p,
+.student-session-table-card__message {
+  margin: 0;
+  color: #5b6d80;
+}
+
 .student-session-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -97,7 +190,7 @@
 .student-session-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 880px;
+  min-width: 1040px;
 }
 
 .student-session-table th,
@@ -109,13 +202,86 @@
 }
 
 .student-session-table th {
+  background: #f3f7fa;
   font-size: 0.88rem;
   color: #4f5e71;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.student-session-table tbody tr {
+  transition: background-color 160ms ease;
+}
+
+.student-session-table tbody tr:nth-child(even) {
+  background: #fbfcfd;
+}
+
+.student-session-table tbody tr:hover {
+  background: #eef7f8;
+}
+
+.student-session-table a {
+  color: #087f8c;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.student-session-table a:hover {
+  color: #075f6a;
+  text-decoration: underline;
+}
+
+.student-session-table__remarks {
+  max-width: 22rem;
+  overflow-wrap: anywhere;
 }
 
 .student-session-table__actions {
   display: flex;
   gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.student-session-action-button {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.88rem;
+}
+
+.student-session-action-button.danger {
+  background: #c53b3b;
+}
+
+.student-session-action-button.danger:hover {
+  background: #a92d2d;
+  box-shadow: 0 4px 10px rgba(197, 59, 59, 0.2);
+}
+
+.student-session-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.student-session-status.is-active {
+  color: #087443;
+  background: #dcfae6;
+}
+
+.student-session-status.is-inactive {
+  color: #8a3a12;
+  background: #fff0d5;
+}
+
+.student-session-table__empty {
+  padding: 2rem 0.7rem !important;
+  color: #5b6d80;
+  text-align: center !important;
 }
 
 .student-session-pagination {
@@ -143,6 +309,22 @@
 @media (max-width: 768px) {
   .student-session-page {
     padding: 1rem;
+  }
+
+  .student-session-header {
+    align-items: stretch;
+  }
+
+  .student-session-toggle {
+    width: 100%;
+  }
+
+  .student-session-form__actions {
+    justify-content: stretch;
+  }
+
+  .student-session-form__actions .student-session-button {
+    flex: 1;
   }
 
   .student-session-pagination {

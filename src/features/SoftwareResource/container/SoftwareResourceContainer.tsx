@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_ENDPOINTS } from '../../../serviceconfigs/ApiEndpoints';
 import { deleteRequest, getRequest, postRequest, putRequest } from '../../../serviceconfigs/AxiosAPI';
@@ -21,6 +21,9 @@ const initialFormState: SoftwareResourceFormState = {
   isActive: true,
 };
 
+const sortResources = (items: SoftwareResource[]): SoftwareResource[] =>
+  [...(items || [])].sort((a, b) => b.id - a.id);
+
 export const SoftwareResourceContainer = () => {
   const { session } = useAuth();
   const pageSize = 10;
@@ -30,9 +33,11 @@ export const SoftwareResourceContainer = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
 
   const authHeaders = useMemo(
     () =>
@@ -44,7 +49,7 @@ export const SoftwareResourceContainer = () => {
     [session]
   );
 
-  const loadResources = async () => {
+  const loadResources = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage('');
 
@@ -52,7 +57,7 @@ export const SoftwareResourceContainer = () => {
       const response = await getRequest<SoftwareResource[]>(API_ENDPOINTS.SOFTWARE_RESOURCE.BASE, {
         headers: authHeaders,
       });
-      setResources(response);
+      setResources(sortResources(response));
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Failed to load software resources.'
@@ -60,9 +65,9 @@ export const SoftwareResourceContainer = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [authHeaders]);
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     try {
       const response = await getRequest<SoftwareResourceCategory[]>(API_ENDPOINTS.TOPIC_CATEGORY.BASE, {
         headers: authHeaders,
@@ -76,12 +81,12 @@ export const SoftwareResourceContainer = () => {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load topic categories.');
     }
-  };
+  }, [authHeaders]);
 
   useEffect(() => {
     void loadResources();
     void loadCategories();
-  }, []);
+  }, [loadCategories, loadResources]);
 
   const filteredResources = useMemo(
     () =>
@@ -122,14 +127,36 @@ export const SoftwareResourceContainer = () => {
   };
 
   const resetForm = () => {
-    setFormData(initialFormState);
+    setFormData({
+      ...initialFormState,
+      categoryId: categories[0]?.id ?? 0,
+    });
     setEditingId(null);
+  };
+
+  const closeForm = () => {
+    resetForm();
+    setIsFormOpen(false);
+  };
+
+  const toggleForm = () => {
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (isFormOpen) {
+      closeForm();
+      return;
+    }
+
+    resetForm();
+    setIsFormOpen(true);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     setErrorMessage('');
+    setSuccessMessage('');
 
     if (!formData.categoryId) {
       setErrorMessage('Please select a category.');
@@ -150,7 +177,9 @@ export const SoftwareResourceContainer = () => {
     };
 
     try {
-      if (editingId) {
+      const isEditing = editingId !== null;
+
+      if (isEditing) {
         await putRequest<SoftwareResource | null, SoftwareResourcePayload>(
           API_ENDPOINTS.SOFTWARE_RESOURCE.BY_ID(editingId),
           payload,
@@ -165,6 +194,10 @@ export const SoftwareResourceContainer = () => {
       }
 
       resetForm();
+      setIsFormOpen(false);
+      setSuccessMessage(
+        isEditing ? 'Software resource updated successfully.' : 'Software resource created successfully.'
+      );
       await loadResources();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to save software resource.');
@@ -175,6 +208,7 @@ export const SoftwareResourceContainer = () => {
 
   const handleEdit = async (resource: SoftwareResource) => {
     setErrorMessage('');
+    setSuccessMessage('');
 
     try {
       const details = await getRequest<SoftwareResource>(API_ENDPOINTS.SOFTWARE_RESOURCE.BY_ID(resource.id), {
@@ -191,6 +225,7 @@ export const SoftwareResourceContainer = () => {
         description: details.description,
         isActive: details.isActive,
       });
+      setIsFormOpen(true);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load software resource.');
     }
@@ -198,6 +233,12 @@ export const SoftwareResourceContainer = () => {
 
   const handleDelete = async (id: number) => {
     setErrorMessage('');
+    setSuccessMessage('');
+
+    if (!window.confirm('Are you sure you want to delete this software resource?')) {
+      return;
+    }
+
     try {
       await deleteRequest<void>(API_ENDPOINTS.SOFTWARE_RESOURCE.BY_ID(id), {
         headers: authHeaders,
@@ -205,8 +246,9 @@ export const SoftwareResourceContainer = () => {
 
       setResources((prevState) => prevState.filter((item) => item.id !== id));
       if (editingId === id) {
-        resetForm();
+        closeForm();
       }
+      setSuccessMessage('Software resource deleted successfully.');
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Failed to delete software resource.'
@@ -233,7 +275,9 @@ export const SoftwareResourceContainer = () => {
       isLoading={isLoading}
       isSaving={isSaving}
       errorMessage={errorMessage}
+      successMessage={successMessage}
       editingId={editingId}
+      isFormOpen={isFormOpen}
       selectedCategoryFilter={selectedCategoryFilter}
       totalFilteredResources={filteredResources.length}
       currentPage={currentPage}
@@ -244,7 +288,8 @@ export const SoftwareResourceContainer = () => {
       onSubmit={handleSubmit}
       onEdit={handleEdit}
       onDelete={handleDelete}
-      onCancelEdit={resetForm}
+      onToggleForm={toggleForm}
+      onCancelForm={closeForm}
     />
   );
 };

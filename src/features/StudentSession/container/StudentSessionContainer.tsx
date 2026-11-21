@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { API_ENDPOINTS } from '../../../serviceconfigs/ApiEndpoints';
 import { deleteRequest, getRequest, postRequest, putRequest } from '../../../serviceconfigs/AxiosAPI';
@@ -29,9 +29,11 @@ export const StudentSessionContainer = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingCreatedBy, setEditingCreatedBy] = useState<string>('system-user');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
 
   const authHeaders = useMemo(
     () =>
@@ -43,7 +45,21 @@ export const StudentSessionContainer = () => {
     [session]
   );
 
-  const loadSessions = async () => {
+  const sortStudents = (items: StudentOption[]): StudentOption[] => {
+    return [...(items || [])].sort((a, b) => b.studentId - a.studentId);
+  };
+
+  const sortSessions = (items: StudentSession[]): StudentSession[] => {
+    return [...(items || [])].sort((a, b) => {
+      const studentDiff = b.studentId - a.studentId;
+      if (studentDiff !== 0) {
+        return studentDiff;
+      }
+      return b.sessionId - a.sessionId;
+    });
+  };
+
+  const loadSessions = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage('');
 
@@ -51,34 +67,35 @@ export const StudentSessionContainer = () => {
       const response = await getRequest<StudentSession[]>(API_ENDPOINTS.STUDENT_SESSION.BASE, {
         headers: authHeaders,
       });
-      setSessions(response);
+      setSessions(sortSessions(response));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load student sessions.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [authHeaders]);
 
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     try {
       const response = await getRequest<StudentOption[]>(API_ENDPOINTS.STUDENT.BASE, {
         headers: authHeaders,
       });
-      setStudents(response);
+      const sorted = sortStudents(response);
+      setStudents(sorted);
       setFormData((prevState) =>
-        prevState.studentId || response.length === 0
+        prevState.studentId || sorted.length === 0
           ? prevState
-          : { ...prevState, studentId: response[0].studentId }
+          : { ...prevState, studentId: sorted[0].studentId }
       );
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load students.');
     }
-  };
+  }, [authHeaders]);
 
   useEffect(() => {
     void loadSessions();
     void loadStudents();
-  }, []);
+  }, [loadSessions, loadStudents]);
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(sessions.length / pageSize)),
@@ -111,10 +128,29 @@ export const StudentSessionContainer = () => {
     setEditingCreatedBy('system-user');
   };
 
+  const closeForm = () => {
+    resetForm();
+    setIsFormOpen(false);
+  };
+
+  const toggleForm = () => {
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (isFormOpen) {
+      closeForm();
+      return;
+    }
+
+    resetForm();
+    setIsFormOpen(true);
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     setErrorMessage('');
+    setSuccessMessage('');
 
     if (!formData.studentId) {
       setErrorMessage('Please select a student.');
@@ -125,7 +161,9 @@ export const StudentSessionContainer = () => {
     const username = session?.user.username ?? 'system-user';
 
     try {
-      if (editingId) {
+      const isEditing = editingId !== null;
+
+      if (isEditing) {
         const payload: StudentSessionUpdatePayload = {
           sessionId: editingId,
           studentId: formData.studentId,
@@ -159,6 +197,8 @@ export const StudentSessionContainer = () => {
       }
 
       resetForm();
+      setIsFormOpen(false);
+      setSuccessMessage(isEditing ? 'Student session updated successfully.' : 'Student session created successfully.');
       await loadSessions();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to save student session.');
@@ -186,6 +226,7 @@ export const StudentSessionContainer = () => {
         remarks: details.remarks,
         isActive: details.isActive,
       });
+      setIsFormOpen(true);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to load student session.');
     }
@@ -193,14 +234,21 @@ export const StudentSessionContainer = () => {
 
   const handleDelete = async (id: number) => {
     setErrorMessage('');
+    setSuccessMessage('');
+
+    if (!window.confirm('Are you sure you want to delete this student session?')) {
+      return;
+    }
+
     try {
       await deleteRequest<void>(API_ENDPOINTS.STUDENT_SESSION.BY_ID(id), {
         headers: authHeaders,
       });
       setSessions((prevState) => prevState.filter((item) => item.sessionId !== id));
       if (editingId === id) {
-        resetForm();
+        closeForm();
       }
+      setSuccessMessage('Student session deleted successfully.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to delete student session.');
     }
@@ -221,7 +269,9 @@ export const StudentSessionContainer = () => {
       isLoading={isLoading}
       isSaving={isSaving}
       errorMessage={errorMessage}
+      successMessage={successMessage}
       editingId={editingId}
+      isFormOpen={isFormOpen}
       currentPage={currentPage}
       totalPages={totalPages}
       totalSessions={sessions.length}
@@ -229,7 +279,8 @@ export const StudentSessionContainer = () => {
       onSubmit={handleSubmit}
       onEdit={handleEdit}
       onDelete={handleDelete}
-      onCancelEdit={resetForm}
+      onToggleForm={toggleForm}
+      onCancelForm={closeForm}
       onPageChange={handlePageChange}
     />
   );

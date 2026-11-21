@@ -46,7 +46,9 @@ export interface StudentSessionPresenterProps {
   isLoading: boolean;
   isSaving: boolean;
   errorMessage: string;
+  successMessage: string;
   editingId: number | null;
+  isFormOpen: boolean;
   currentPage: number;
   totalPages: number;
   totalSessions: number;
@@ -54,6 +56,7 @@ export interface StudentSessionPresenterProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onEdit: (session: StudentSession) => void | Promise<void>;
   onDelete: (id: number) => void | Promise<void>;
-  onCancelEdit: () => void;
+  onToggleForm: () => void;
+  onCancelForm: () => void;
   onPageChange: (page: number) => void;
 }
